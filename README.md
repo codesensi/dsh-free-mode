@@ -16,7 +16,8 @@ DeepSeek Harness（DSH）「自在模式」自定义 Agent 预设 —— **纯 D
 
 ## 环境要求
 
-- DSH **0.2.1-rc.3 或更高**（声明式 Agent 预设 + 插件 bundle 机制；`engines.dsh: >=0.2.1-rc.3 <0.3.0`）。
+- DSH **0.4.x**（声明式 Agent 预设 + 插件 bundle 机制；`engines.dsh: >=0.4.0-0 <0.5.0-0`，覆盖 0.4.0 起的全部 0.4.x，含预发布）。
+- **DSH 0.2.x / 0.3.x 用户**：2.0.0 起不再支持这两条大版本线（镜像清单面向 0.4.x 的 standard 预设），请固定使用 `dsh-free-mode@1.3.2`。
 - 无其他依赖：本包不含任何可执行代码，只有一个声明式补丁文件。
 
 ## 安装
@@ -41,10 +42,11 @@ dsh plugin remove dsh-free-mode
 
 ## 版本兼容性说明
 
-本包的 `patch/free.patch.yml` 逐条镜像了 DSH **0.2.2-rc.1** 官方 `standard` 预设的插件清单（含 `@deepseek-ai/dsh-agent-preset` 声明与 `cordis:group` 分组）。DSH 升级若改变了 standard 预设的插件构成，本预设可能出现能力差异，届时需同步更新镜像并调整 `engines.dsh` 范围。
+本包的 `patch/free.patch.yml` 逐条镜像了 DSH **0.4.0-alpha.1** 官方 `standard` 预设的插件清单（含 `@deepseek-ai/dsh-agent-preset` 声明与 `cordis:group` 分组）。DSH 升级若改变了 standard 预设的插件构成，本预设可能出现能力差异，届时需同步更新镜像并调整 `engines.dsh` 范围（可用 `tools/remirror_standard.mjs` 重新生成尾部，见「开发」）。
 
 适配记录：
 
+- DSH 0.4.0 将 `delegation` 分组（`cordis:group`）展平为 `tool-subagent-control`（interrupt: false）、`tool-subagent`（provider spawn，modelSelection/modelDiscovery）、`tool-subagent-fork`（provider fork）三个顶层行；移除 `workflow-ptc` 与 `tool-workflow` 行（0.4 安装目录不再附带这两个包）；新增 `progress-updates` 行。实测 0.2.3-alpha.4 与 0.3.0-rc.1 的 standard.patch.yml 逐字节一致（SHA256 相同），上述变更均发生在 0.4.0。另相对 1.3.2 的镜像基线（0.2.2-rc.1），0.2.3 起官方清单已新增 `tool-cordis`、`tool-document` 与 `skill-filesystem` 的 `customSkillDirs`，`tool-plugin-manager` 的 disabled 改为表达式，subagent 配置键由 `modelSelectionSettings` 换为 `modelSelection`/`modelDiscovery`——2.0.0 镜像已全部纳入。`engines.dsh` 下界相应提升至 `0.4.0-0`（旧镜像清单不再适用 0.4.x），按版本号约定升 major 至 2.0.0。
 - DSH 0.2.2-rc.1 将 `@deepseek-ai/dsh-tool-subagent-control` 的 `list_agents` 工具合并进包主入口，并移除了 `./list-agents` 子路径导出；镜像清单已同步删除独立的 `tool-subagent-list-agents` 行（改动前对应 0.2.1-rc.3 镜像）。
 
 ## 开发
@@ -52,6 +54,11 @@ dsh plugin remove dsh-free-mode
 ```bash
 # 校验补丁文件（YAML + !!js 标签 + preset 声明结构）
 python tools/validate_patch.py patch/free.patch.yml
+
+# DSH 升级后，把插件尾部重新镜像到新版官方 standard 预设
+# （persona 行及之前的头部逐字节保留；先加 --dry-run 预览，再实际写回）
+node tools/remirror_standard.mjs --standard "<DSH版本目录>/node_modules/@deepseek-ai/dsh-web-app/presets/standard.patch.yml" --dry-run
+node tools/remirror_standard.mjs --standard "<DSH版本目录>/node_modules/@deepseek-ai/dsh-web-app/presets/standard.patch.yml"
 
 # 打包（npm 格式 tarball，dsh plugin add 直接可用）
 pnpm pack

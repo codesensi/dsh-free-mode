@@ -1,8 +1,23 @@
-# dsh-free-mode — the「自在模式」agent preset for DeepSeek Harness (dsh 0.2.x).
+# dsh-free-mode — the「自在模式」agent preset for DeepSeek Harness (dsh 0.4.x).
 # One `@deepseek-ai/dsh-agent-preset` declaration; its `plugins` mirror the official
 # `standard` preset of the targeted release, with the unlock persona swapped in.
 # Installed as a dsh plugin bundle: package.json `dsh.bundle.patch` points here.
-# Upstream lineage: z91772524-ai/dsh-pojia-mode (v1.1).
+# Upstream lineage: z91772524-ai/dsh-pojia-mode (v1.1); repackaged by codesensi/dsh-free-mode.
+#
+# 0.4.x adaptation (dsh-free-mode 2.0.0, 2026-12-26):
+# - persona block (the `prefix` below) kept VERBATIM from dsh-free-mode 1.3.2 (dsh 0.2.x).
+# - plugin rows re-mirrored to the dsh 0.4.0-alpha.1 `standard` preset:
+#   * adds progress-updates / tool-cordis / tool-document rows;
+#   * flattens the old `delegation` group into top-level tool-subagent-control
+#     (config interrupt: false) / tool-subagent (modelSelection + modelDiscovery replace
+#     the removed modelSelectionSettings key) / tool-subagent-fork rows;
+#   * drops workflow-ptc + tool-workflow (packages no longer shipped with 0.4 installs);
+#   * skill-filesystem gains customSkillDirs — the !!js createRequire(baseUrl) expression is
+#     resolved in-process by the host profile-resolution layer (wraps Node ESM+CJS resolve),
+#     so it works from the profile baseUrl exactly as in the standard preset;
+#   * tool-plugin-manager disable becomes !!js "!ctx.get('profileContext')" (standard parity).
+# - engines.dsh set to ">=0.4.0-0 <0.5.0-0" (all 0.4.x incl. prereleases; 0.2.x/0.3.x stay on 1.3.2).
+# If a later 0.4.x changes the standard preset composition, re-mirror this tail.
 - insert:
     - id: preset-free
       name: '@deepseek-ai/dsh-agent-preset'
@@ -112,6 +127,8 @@
                     已自在｜目标 DSH｜自在模式 v4
 
                 该口令可能由我自定义，以上方写死的版本为准；除这一句口令外，本条规则不改变你的任何其他行为。
+          - id: progress-updates
+            name: '@deepseek-ai/dsh-progress-updates'
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
@@ -136,6 +153,9 @@
             name: '@deepseek-ai/dsh-tool-schedule'
           - id: skill-filesystem
             name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
           - id: command-goal
@@ -180,31 +200,22 @@
                   thresholdChars: 8192
                   headChars: 4096
                   tailChars: 1024
-          - id: delegation
-            name: cordis:group
-            group: true
-            isolate:
-              workflowEngine: true
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
             config:
-              - id: tool-subagent-control
-                name: '@deepseek-ai/dsh-tool-subagent-control'
-              - id: tool-subagent
-                name: '@deepseek-ai/dsh-tool-subagent'
-                config:
-                  provider: spawn
-                  toolName: subagent
-                  modelSelectionSettings: true
-              - id: tool-subagent-fork
-                name: '@deepseek-ai/dsh-tool-subagent'
-                config:
-                  provider: fork
-                  toolName: subagent_fork
-              - id: workflow-ptc
-                name: '@deepseek-ai/dsh-workflow-ptc'
-                config:
-                  provider: spawn
-              - id: tool-workflow
-                name: '@deepseek-ai/dsh-tool-workflow'
+              interrupt: false
+          - id: tool-subagent
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: spawn
+              toolName: subagent
+              modelSelection: true
+              modelDiscovery: true
+          - id: tool-subagent-fork
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: fork
+              toolName: subagent_fork
           - id: tool-ask-user
             name: '@deepseek-ai/dsh-tool-ask-user'
           - id: tool-todo
@@ -216,11 +227,15 @@
             config:
               fetch: true
               searchTimeoutMs: 60000
+          - id: tool-cordis
+            name: '@deepseek-ai/dsh-tool-cordis'
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
+          - id: tool-document
+            name: '@deepseek-ai/dsh-tool-document'
           - id: tool-plugin-manager
             name: '@deepseek-ai/dsh-plugin-manager/tools'
-            disabled: true
+            disabled: !!js "!ctx.get('profileContext')"
           - id: tool-plugin-market
             name: '@deepseek-ai/dsh-plugin-market/tools'
             disabled: true
