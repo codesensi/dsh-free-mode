@@ -15,7 +15,7 @@
     "preset"
   ],
   "engines": {
-    "dsh": ">=0.2.1-rc.3 <0.3.0"
+    "dsh": ">=0.2.1-rc.3"
   },
   "dsh": {
     "bundle": {
